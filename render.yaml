@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: chicago-building-violations-api
+    runtime: python
+    plan: free
+    branch: rameen-usman-building-violations-agent
+    buildCommand: python -m pip install .
+    startCommand: python -m building_violations_agent.serve
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: SOCRATA_PAGE_SIZE
+        value: "5000"
+      - key: SOCRATA_MAX_RECORDS
+        value: "5000"
+      - key: SOCRATA_NEWEST_FIRST
+        value: "true"
+      - key: VIOLATIONS_RETRIEVAL_BACKEND
+        value: keyword

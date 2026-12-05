@@ -171,7 +171,7 @@ def test_socrata_ingest_obeys_page_size_cap_and_date_filter(monkeypatch) -> None
 
     monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
     result = fetch_socrata_records(
-        Settings(page_size=2),
+        Settings(page_size=2, newest_first=True),
         since_date="2024-01-01",
         max_records=3,
         page_size=2,
@@ -179,4 +179,5 @@ def test_socrata_ingest_obeys_page_size_cap_and_date_filter(monkeypatch) -> None
     assert result["record_id"].tolist() == ["A", "B", "C"]
     assert [int(call["$limit"][0]) for call in calls] == [2, 1]
     assert [int(call["$offset"][0]) for call in calls] == [0, 2]
+    assert all(call["$order"][0] == "violation_date DESC, id DESC" for call in calls)
     assert all("violation_date >= '2024-01-01T00:00:00.000'" in call["$where"][0] for call in calls)

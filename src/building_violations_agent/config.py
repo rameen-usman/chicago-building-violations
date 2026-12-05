@@ -13,6 +13,17 @@ def _optional_int(value: str | None) -> int | None:
     return int(value)
 
 
+def _boolean(value: str | None, default: bool = False) -> bool:
+    if value is None or value.strip() == "":
+        return default
+    normalized = value.strip().casefold()
+    if normalized in {"1", "true", "yes", "on"}:
+        return True
+    if normalized in {"0", "false", "no", "off"}:
+        return False
+    raise ValueError(f"Expected a boolean environment value, got {value!r}")
+
+
 @dataclass(frozen=True)
 class Settings:
     dataset_id: str = "22u3-xenr"
@@ -22,6 +33,7 @@ class Settings:
     max_records: int | None = None
     since_date: str | None = None
     date_column: str = "violation_date"
+    newest_first: bool = False
     data_path: Path = Path("data/violations.csv")
     retrieval_backend: str = "keyword"
     vector_store_path: Path = Path("data/chroma")
@@ -39,6 +51,7 @@ class Settings:
             max_records=_optional_int(os.getenv("SOCRATA_MAX_RECORDS")),
             since_date=os.getenv("SOCRATA_SINCE_DATE") or None,
             date_column=os.getenv("SOCRATA_DATE_COLUMN", "violation_date"),
+            newest_first=_boolean(os.getenv("SOCRATA_NEWEST_FIRST")),
             data_path=Path(os.getenv("VIOLATIONS_DATA_PATH", "data/violations.csv")),
             retrieval_backend=os.getenv("VIOLATIONS_RETRIEVAL_BACKEND", "keyword").lower(),
             vector_store_path=Path(os.getenv("VIOLATIONS_VECTOR_STORE_PATH", "data/chroma")),

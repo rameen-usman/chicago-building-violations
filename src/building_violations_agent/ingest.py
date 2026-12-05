@@ -61,7 +61,11 @@ def fetch_socrata_records(
         params: dict[str, str | int] = {
             "$limit": current_limit,
             "$offset": offset,
-            "$order": "id",
+            "$order": (
+                f"{settings.date_column} DESC, id DESC"
+                if settings.newest_first
+                else "id"
+            ),
         }
         if since:
             params["$where"] = f"{settings.date_column} >= '{since}T00:00:00.000'"

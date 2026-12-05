@@ -45,7 +45,7 @@ violations-ingest --since-date 2024-01-01 --max-records 20000 \
   --page-size 5000 --output data/recent-violations.csv
 ```
 
-The default page size is 50,000 (Socrata's maximum) and there is no record cap or date filter unless configured. Use `SOCRATA_PAGE_SIZE`, `SOCRATA_MAX_RECORDS`, and `SOCRATA_SINCE_DATE` to set defaults; command-line values override those limits. The importer supports an optional `SOCRATA_APP_TOKEN` to improve API request limits. CSV is the default local format; use a `.parquet` output path with the `parquet` extra installed for Parquet. Records and vector indexes under `data/` are excluded from git.
+The default page size is 50,000 (Socrata's maximum) and there is no record cap or date filter unless configured. Use `SOCRATA_PAGE_SIZE`, `SOCRATA_MAX_RECORDS`, `SOCRATA_SINCE_DATE`, and `SOCRATA_NEWEST_FIRST` to set defaults; command-line values override the corresponding limits. `SOCRATA_NEWEST_FIRST=true` orders by violation date and then source ID, which is useful when fetching a capped recent snapshot. The importer supports an optional `SOCRATA_APP_TOKEN` to improve API request limits. CSV is the default local format; use a `.parquet` output path with the `parquet` extra installed for Parquet. Records and vector indexes under `data/` are excluded from git.
 
 The package adds canonical `record_id`, `violation_date`, `violation_description`, `address`, `property_id`, and `violation_type` columns while retaining source columns. It uses a source ID field when present and otherwise creates a deterministic content hash as the citation ID. Dataset schemas can change; inspect the retained source columns if a field is not mapped as expected.
 
@@ -98,6 +98,12 @@ curl -s http://127.0.0.1:8000/search \
 ```
 
 When Claude credentials or the Anthropic package are absent, question answering returns an explicit offline response with retrieved IDs rather than manufacturing a summary. Classification uses a transparent keyword fallback and labels its provider as `keyword_fallback`. A configured Claude request that fails is surfaced as an error; it is not disguised as a successful model response.
+
+## Deploying a public API on Render
+
+The repository includes a Render Blueprint in `render.yaml`. It starts the service with a fresh, newest-first snapshot capped at 5,000 public records; it downloads the snapshot into ephemeral service storage at each start, so cold starts require a Socrata request. The deployment uses keyword retrieval and no Anthropic key by default. It exposes the read-only API and interactive docs publicly, without authentication; do not add secrets or private data to this deployment.
+
+To create the service, sign in to Render, choose **New → Blueprint**, connect this repository, select the `rameen-usman-building-violations-agent` branch, review the Blueprint, and choose **Deploy Blueprint**. Render requires your account authorization to provision the service; its dashboard will show the live `onrender.com` URL after deployment. The `healthCheckPath` is `/health`. To use another record cap or date window, edit the Blueprint environment values or set them in Render.
 
 ## Evaluation with supplied labels
 
